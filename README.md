@@ -1,50 +1,15 @@
-# Welcome to your Expo app 👋
+# Media Leader Prayer Calendar
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Use Node 22.22 or a compatible Node 24 release. Run `npm ci`, `npm run typecheck`, `npm test`, then `npm start`. The app entry is `index.js`. A native development build can be started with `npm run android`.
 
-## Get started
+The app uses Firebase Authentication and the MLPC API. A verified ID token is required for calendar access. Existing users can keep their accounts. New accounts require only email and password. Use `EXPO_PUBLIC_MLPC_API` and `EXPO_PUBLIC_MLPC_SITE` for alternate API and account-page origins. Client configuration defaults to production. Use a separate Firebase configuration or the emulator for testing.
 
-1. Install dependencies
+## Android
 
-   ```bash
-   npm install
-   ```
+The managed Expo project generates Android from app.json. Check the previous Play app ID, upload certificate and version code against the original Expo project before a production build. The production EAS profile creates an Android App Bundle and uses remote version increments. Never generate a replacement signing identity for an existing listing without reconciling it first.
 
-2. Start the app
+Verify the login, reset, verification, date rollover, offline retry, logout and deletion flows on a physical device. Do not publish a local validation build. The new API and account pages must be deployed before rolling out the app.
 
-   ```bash
-    npx expo start
-   ```
+## Build dependencies
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The small local packages in tools adapt the archive and image utilities expected by Expo 54 and Metro to patched dependency versions. Verify template extraction and production bundling when upgrading. Remove these adapters once the upstream CLI and bundler support the new APIs directly.
