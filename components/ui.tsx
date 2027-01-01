@@ -8,33 +8,55 @@ import {
   type TextInputProps,
 } from 'react-native';
 
-export const navy = '#123551',
-  ink = '#142f46',
-  teal = '#08615d';
+export const navy = '#103d3c',
+  ink = '#173c39',
+  teal = '#106555';
 export const s = StyleSheet.create({
-  root: { flex: 1, overflow: 'hidden', backgroundColor: navy },
-  page: { paddingHorizontal: 20, paddingBottom: 36, paddingTop: 18, gap: 18 },
+  root: { flex: 1, overflow: 'hidden', backgroundColor: '#f7f6f0' },
+  page: { paddingHorizontal: 18, paddingBottom: 32, paddingTop: 12, gap: 16 },
   title: {
     fontSize: 29,
     lineHeight: 35,
-    fontWeight: '700',
+    fontFamily: 'Lora',
     color: ink,
     letterSpacing: -0.6,
   },
-  lead: { fontSize: 19, lineHeight: 27, fontWeight: '600', color: ink },
-  body: { color: '#395568', fontSize: 16, lineHeight: 24 },
+  lead: { fontSize: 19, lineHeight: 27, fontFamily: 'Bold', color: ink },
+  body: { color: '#49605d', fontSize: 15, lineHeight: 22, fontFamily: 'Body' },
   label: {
-    fontSize: 13,
+    fontSize: 11,
     lineHeight: 18,
     color: teal,
-    fontWeight: '700',
+    fontFamily: 'Bold',
     letterSpacing: 1,
   },
-  link: { color: teal, fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  panel: { padding: 21, gap: 14, borderRadius: 20, backgroundColor: 'white' },
+  link: { color: teal, fontSize: 16, fontFamily: 'Bold', textAlign: 'center' },
+  panel: {
+    padding: 19,
+    gap: 14,
+    borderRadius: 22,
+    backgroundColor: 'white',
+    borderColor: '#e3e6dd',
+    borderWidth: 1,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e3f0e8',
+  },
   field: {
     minHeight: 50,
     paddingHorizontal: 14,
+    fontFamily: 'Body',
     borderRadius: 10,
     borderColor: '#b1c2cd',
     borderWidth: 1,
@@ -48,7 +70,7 @@ export const s = StyleSheet.create({
     paddingVertical: 13,
     paddingHorizontal: 15,
     justifyContent: 'center',
-    borderRadius: 11,
+    borderRadius: 16,
   },
   bar: {
     flexDirection: 'row',
@@ -81,7 +103,7 @@ export function Action({
       style={({ pressed }) => [
         s.action,
         danger && { backgroundColor: '#9a2826' },
-        quiet && { backgroundColor: '#edf5f4' },
+        quiet && { backgroundColor: '#e9f3ee' },
         (pressed || disabled) && { opacity: 0.6 },
       ]}
     >
@@ -92,7 +114,7 @@ export function Action({
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[s.body, { fontWeight: '600' }]}>{label}</Text>
+      <Text style={[s.body, { fontFamily: 'Bold' }]}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         style={s.field}

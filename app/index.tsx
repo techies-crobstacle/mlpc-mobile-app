@@ -7,7 +7,6 @@ import {
   Share,
   BackHandler,
   Image,
-  ImageBackground,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -22,8 +21,15 @@ import { Action, navy, s } from '../components/ui';
 import { entries, sections, type Person } from '../utils/api';
 import { localDay, prompts, profileLink, shareText } from '../utils/calendar';
 
+import { Feather } from '@expo/vector-icons';
+import { useFonts } from 'expo-font';
+import { Dawn } from '../components/Dawn';
+import { Reminders, ProfileSettings, Giving } from '../components/Member';
+import { observeUpdates } from '../utils/reminders';
+import { initials } from '../utils/preferences';
+import { teal, ink } from '../components/ui';
 type Selection = { person: Person; section: number };
-type Screen = 'calendar' | 'account' | 'profile';
+type Screen = 'calendar' | 'account' | 'profile' | 'giving' | 'alerts';
 const logo = require('../assets/images/logo2.png');
 
 function Portrait({
@@ -34,8 +40,15 @@ function Portrait({
   large?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
-  if (!person.imageUrl || failed) return null;
-  const size = large ? 112 : 80;
+  const size = large ? 104 : 72;
+  if (!person.imageUrl || failed)
+    return (
+      <View
+        style={[s.icon, { height: size, width: size, borderRadius: size / 2 }]}
+      >
+        <Text style={s.lead}>{initials(person.name)}</Text>
+      </View>
+    );
   return (
     <Image
       source={{ uri: person.imageUrl }}
@@ -43,11 +56,11 @@ function Portrait({
       style={{
         height: size,
         width: size,
-        borderRadius: 14,
+        borderRadius: size / 2,
         backgroundColor: '#eef3f4',
         alignSelf: 'flex-start',
       }}
-      resizeMode="contain"
+      resizeMode="cover"
       onError={() => setFailed(true)}
     />
   );
@@ -94,7 +107,9 @@ function Profile({ selection }: { selection: Selection }) {
 function Calendar({
   user,
   onSelect,
+  onBell,
 }: {
+  onBell: () => void;
   user: User;
   onSelect: (selection: Selection) => void;
 }) {
@@ -145,16 +160,28 @@ function Calendar({
         <RefreshControl refreshing={loading} onRefresh={reload} />
       }
     >
-      <Text style={[s.label, { color: '#9be1d6' }]}>
-        {date
+      <Dawn
+        title="Today’s prayers"
+        caption={date
           .toLocaleDateString('en-US', {
             weekday: 'long',
             month: 'long',
             day: 'numeric',
           })
           .toUpperCase()}
-      </Text>
-      <Text style={[s.title, { color: 'white' }]}>Today’s prayer calendar</Text>
+        onBell={onBell}
+      />
+      <View style={s.row}>
+        <Text style={s.lead}>People to pray for</Text>
+        <Text style={s.body}>
+          {loading
+            ? ''
+            : results.reduce(
+                (count, items) => count + (items?.length || 0),
+                0,
+              ) + ' today'}
+        </Text>
+      </View>
       {loading && (
         <View style={s.panel}>
           <ActivityIndicator color={navy} />
@@ -166,54 +193,73 @@ function Calendar({
         </View>
       )}
       {results.map((group, i) => (
-        <View key={sections[i].path} style={s.panel}>
-          <Text style={s.label}>{sections[i].label.toUpperCase()}</Text>
-          {group === null ? (
-            <>
+        <View key={sections[i].path} style={{ gap: 12 }}>
+          {!group || group.length === 0 ? (
+            <View style={s.panel}>
+              <Text style={s.label}>{sections[i].label.toUpperCase()}</Text>
               <Text style={s.body}>
-                We couldn’t load this section. Check your connection. If this
-                continues, sign out and sign back in.
+                {!group
+                  ? 'This section couldn’t load. Please check your connection.'
+                  : 'No entry is scheduled for today.'}
               </Text>
-              <Action quiet label="Try again" onPress={reload} />
-            </>
-          ) : group.length === 0 ? (
-            <Text style={s.body}>No entry has been scheduled for today.</Text>
+              {!group && <Action label="Try again" quiet onPress={reload} />}
+            </View>
           ) : (
             group.map((person) => (
-              <View style={{ gap: 12 }} key={person.id}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    'View ' + person.name + ' and prayer points'
-                  }
-                  onPress={() => onSelect({ section: i, person })}
-                >
-                  <View
-                    style={{
-                      gap: 12,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <Portrait key={person.imageUrl} person={person} />
-                    <Text
-                      style={[
-                        s.lead,
-                        { flex: 1, fontSize: 22, lineHeight: 28 },
-                      ]}
-                    >
+              <Pressable
+                key={person.id}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  'Pray for ' + person.name + '. ' + person.description
+                }
+                onPress={() => onSelect({ section: i, person })}
+                style={({ pressed }) => [
+                  s.panel,
+                  {
+                    padding: 16,
+                    gap: 13,
+                    backgroundColor: pressed ? '#e9f3ee' : 'white',
+                  },
+                ]}
+              >
+                <View style={[s.row, { justifyContent: 'flex-start', gap: 7 }]}>
+                  <Feather
+                    name={i ? 'music' : 'film'}
+                    size={14}
+                    color={i ? '#94521b' : teal}
+                  />
+                  <Text style={[s.label, { color: i ? '#94521b' : teal }]}>
+                    {i ? 'CULTURAL INFLUENCER' : 'MEDIA LEADER'}
+                  </Text>
+                </View>
+                <View style={[s.row, { gap: 14 }]}>
+                  <Portrait key={person.imageUrl} person={person} />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={[s.title, { fontSize: 21, lineHeight: 28 }]}>
                       {person.name}
                     </Text>
+                    <Text numberOfLines={2} style={s.body}>
+                      {person.description}
+                    </Text>
                   </View>
-                </Pressable>
-                <Text numberOfLines={3} style={s.body}>
-                  {person.description}
-                </Text>
-                <Action
-                  label="Profile and prayer points"
-                  onPress={() => onSelect({ section: i, person })}
-                />
-              </View>
+                  <Feather name="chevron-right" color={teal} size={21} />
+                </View>
+                <View
+                  style={[
+                    s.row,
+                    {
+                      borderTopWidth: 1,
+                      borderColor: '#edf0ea',
+                      paddingTop: 10,
+                    },
+                  ]}
+                >
+                  <Text style={[s.link, { fontSize: 14 }]}>
+                    View prayer points
+                  </Text>
+                  <Feather name="arrow-right" color={teal} size={17} />
+                </View>
+              </Pressable>
             ))
           )}
         </View>
@@ -223,6 +269,12 @@ function Calendar({
 }
 
 export default function Index() {
+  const [loaded, fontError] = useFonts({
+    Body: require('@expo-google-fonts/dm-sans/400Regular/DMSans_400Regular.ttf'),
+    Bold: require('@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf'),
+    Lora: require('@expo-google-fonts/lora/600SemiBold/Lora_600SemiBold.ttf'),
+    ...Feather.font,
+  });
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [verified, setVerified] = useState(false);
   const [screen, setScreen] = useState<Screen>('calendar');
@@ -262,98 +314,162 @@ export default function Index() {
     );
     return () => subscription.remove();
   }, [back]);
-  if (user === undefined)
+  useEffect(() => {
+    if (user && verified)
+      return observeUpdates(user, () => setScreen('calendar'));
+  }, [user, verified]);
+  if ((!loaded && !fontError) || user === undefined)
     return (
       <View style={[s.root, { justifyContent: 'center' }]}>
-        <ActivityIndicator color="white" />
+        <ActivityIndicator color={teal} />
       </View>
     );
   const signedIn = user && verified;
+  const allTabs = [
+    ['calendar', 'Today', 'sunrise'],
+    ['alerts', 'Reminders', 'bell'],
+    ['giving', 'Giving', 'heart'],
+    ['account', 'Profile', 'user'],
+  ] as const;
+  const tabs = allTabs.filter(
+    ([id]) =>
+      id !== 'giving' || process.env.EXPO_PUBLIC_MLPC_GIVING_PREVIEW === 'true',
+  );
   return (
-    <ImageBackground
-      source={
-        signedIn
-          ? require('../assets/images/3.jpg')
-          : require('../assets/images/Login_Signup_Forgot BG.jpg')
-      }
-      style={s.root}
-    >
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(8,36,57,0.80)' }}>
-        {signedIn && (
-          <View style={s.bar}>
+    <SafeAreaView style={s.root}>
+      {signedIn && (
+        <View style={[s.bar, { minHeight: 48 }]}>
+          {screen === 'profile' ? (
             <Pressable
-              accessibilityRole="button"
-              disabled={screen === 'calendar'}
+              style={s.row}
               onPress={back}
-              hitSlop={10}
+              accessibilityRole="button"
+              hitSlop={12}
             >
-              <Text style={[s.lead, { color: 'white' }]}>
-                {screen === 'calendar' ? 'MLPC' : '‹  Back'}
-              </Text>
+              <Feather name="arrow-left" size={21} color={ink} />
+              <Text style={s.lead}>Today</Text>
             </Pressable>
-            {screen !== 'account' && (
-              <Pressable
-                accessibilityRole="button"
-                hitSlop={10}
-                onPress={() => setScreen('account')}
-              >
-                <Text style={[s.link, { color: 'white' }]}>Account</Text>
-              </Pressable>
-            )}
-          </View>
-        )}
-        {user && verified && screen === 'calendar' ? (
-          <Calendar
-            user={user}
-            onSelect={(value) => {
-              setSelection(value);
-              setScreen('profile');
-            }}
-          />
-        ) : (
-          <ScrollView
-            key={screen}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={s.page}
-          >
-            {!signedIn && (
-              <View style={{ alignItems: 'center', gap: 12 }}>
-                <Image
-                  source={logo}
-                  style={{
-                    height: 86,
-                    width: 86,
-                    borderRadius: 20,
-                    backgroundColor: 'white',
-                  }}
-                />
-                <Text
-                  style={[s.title, { color: 'white', textAlign: 'center' }]}
-                >
-                  Media Leader Prayer Calendar
-                </Text>
-              </View>
-            )}
-            {!user ? (
-              <Access />
-            ) : !verified || screen === 'account' ? (
-              <Account
-                key={user.uid}
-                user={user}
-                verified={verified}
-                onVerified={() => {
-                  if (auth.currentUser === user) {
-                    setVerified(true);
-                    setScreen('calendar');
-                  }
-                }}
+          ) : (
+            <View style={s.row}>
+              <Image
+                source={logo}
+                style={{ height: 31, width: 31, borderRadius: 10 }}
               />
-            ) : (
-              selection && <Profile selection={selection} />
-            )}
-          </ScrollView>
-        )}
-      </SafeAreaView>
-    </ImageBackground>
+              <Text style={[s.lead, { letterSpacing: 1 }]}>MLPC</Text>
+            </View>
+          )}
+          <Pressable
+            accessibilityLabel="Open my profile"
+            accessibilityRole="button"
+            style={[s.icon, { width: 38, height: 38 }]}
+            hitSlop={8}
+            onPress={() => setScreen('account')}
+          >
+            <Text style={[s.lead, { fontSize: 15, color: teal }]}>
+              {initials(user.displayName || user.email || '')}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+      {user && verified && screen === 'calendar' ? (
+        <Calendar
+          user={user}
+          onBell={() => setScreen('alerts')}
+          onSelect={(value) => {
+            setSelection(value);
+            setScreen('profile');
+          }}
+        />
+      ) : (
+        <ScrollView
+          key={screen}
+          contentContainerStyle={s.page}
+          keyboardShouldPersistTaps="handled"
+        >
+          {!signedIn && (
+            <Dawn title="Media Leader Prayer Calendar" caption="MLPC" />
+          )}
+          {signedIn && screen !== 'profile' && (
+            <Text style={s.title}>
+              {screen === 'giving'
+                ? 'Giving'
+                : screen === 'alerts'
+                  ? 'Reminders'
+                  : 'My profile'}
+            </Text>
+          )}
+          {!user ? (
+            <Access />
+          ) : !verified ? (
+            <Account
+              key={user.uid}
+              user={user}
+              verified={false}
+              onVerified={() => {
+                if (auth.currentUser === user) {
+                  setVerified(true);
+                  setScreen('calendar');
+                }
+              }}
+            />
+          ) : screen === 'alerts' ? (
+            <Reminders user={user} />
+          ) : screen === 'giving' ? (
+            <Giving user={user} />
+          ) : screen === 'account' ? (
+            <ProfileSettings user={user} />
+          ) : (
+            selection && <Profile selection={selection} />
+          )}
+        </ScrollView>
+      )}
+      {signedIn && (
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: 'white',
+            borderTopWidth: 1,
+            borderColor: '#e0e7df',
+            paddingVertical: 7,
+          }}
+        >
+          {tabs.map(([id, label, icon]) => {
+            const active =
+              screen === id || (screen === 'profile' && id === 'calendar');
+            const color = active ? teal : '#536967';
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => setScreen(id)}
+                style={{ flex: 1, gap: 3, alignItems: 'center', minHeight: 54 }}
+              >
+                <View
+                  style={{
+                    backgroundColor: active ? '#ddf0e4' : 'transparent',
+                    paddingHorizontal: 17,
+                    paddingVertical: 5,
+                    borderRadius: 20,
+                  }}
+                >
+                  <Feather name={icon} size={20} color={color} />
+                </View>
+                <Text
+                  style={{
+                    fontFamily: active ? 'Bold' : 'Body',
+                    fontSize: 12,
+                    color,
+                    textAlign: 'center',
+                  }}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+    </SafeAreaView>
   );
 }

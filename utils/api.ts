@@ -16,21 +16,29 @@ export const sections = [
   { path: 'culturalinfluencers', label: 'Cultural influencers' },
 ] as const;
 
-async function request(user: User, path: string, remove = false) {
+export async function request(
+  user: User,
+  path: string,
+  method = 'GET',
+  payload?: unknown,
+) {
+  const remove = method === 'DELETE';
   const token = await user.getIdToken();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 60000);
   try {
     const response = await fetch(endpoint + path, {
-      method: remove ? 'DELETE' : 'GET',
+      method,
       signal: controller.signal,
       credentials: 'omit',
       headers: {
         Authorization: 'Bearer ' + token,
         Accept: 'application/json',
-        ...(remove ? { 'Content-Type': 'application/json' } : {}),
+        ...(method !== 'GET' ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: remove ? JSON.stringify({ confirm: 'DELETE' }) : undefined,
+      body: remove
+        ? JSON.stringify({ confirm: 'DELETE' })
+        : JSON.stringify(payload),
     });
     if (response.status === 401 || response.status === 403)
       throw new Error('Please sign out and sign in again.');
@@ -60,4 +68,4 @@ export async function entries(
   return result.data;
 }
 export const removeAccount = (user: User) =>
-  request(user, '/auth/account', true);
+  request(user, '/auth/account', 'DELETE');

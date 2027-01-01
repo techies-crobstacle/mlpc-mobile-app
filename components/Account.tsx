@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { Alert, Linking, Text, View, Platform } from 'react-native';
+import { google } from '../utils/google';
+import { stopPreferences } from '../utils/reminders';
+import {
+  Alert,
+  Image,
+  Pressable,
+  Linking,
+  Text,
+  View,
+  Platform,
+} from 'react-native';
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
@@ -110,6 +120,51 @@ export function Access() {
           Please read our privacy policy below.
         </Text>
       )}
+      {mode !== 'reset' && (
+        <>
+          <Pressable
+            disabled={busy}
+            accessibilityRole="button"
+            onPress={async () => {
+              setBusy(true);
+              setError('');
+              setNotice('');
+              try {
+                await google();
+              } catch {
+                setError(
+                  'Could not sign in with Google. Try again or use your email.',
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+            style={[
+              s.action,
+              {
+                flexDirection: 'row',
+                borderWidth: 1,
+                borderColor: '#c4d1d2',
+                backgroundColor: 'white',
+                alignItems: 'center',
+                gap: 12,
+              },
+            ]}
+          >
+            <Image
+              source={require('../assets/images/google.png')}
+              style={{ width: 20, height: 20 }}
+              resizeMode="contain"
+            />
+            <Text style={[s.link, { color: '#183a3f' }]}>
+              Continue with Google
+            </Text>
+          </Pressable>
+          <Text style={[s.body, { textAlign: 'center', fontSize: 13 }]}>
+            or use your email
+          </Text>
+        </>
+      )}
       <Field
         label="Email address"
         keyboardType="email-address"
@@ -193,12 +248,19 @@ export function Account({
       setBusy(false);
     }
   }
+  const googleOnly =
+    user.providerData.some((p) => p.providerId === 'google.com') &&
+    !user.providerData.some((p) => p.providerId === 'password');
   async function erase() {
-    await reauthenticateWithCredential(
-      user,
-      EmailAuthProvider.credential(user.email!, password),
-    );
+    if (googleOnly) {
+      if (!(await google(user))) return;
+    } else
+      await reauthenticateWithCredential(
+        user,
+        EmailAuthProvider.credential(user.email!, password),
+      );
     await removeAccount(user);
+    await stopPreferences(user, true).catch(() => {});
     await signOut(auth);
     Alert.alert(
       'Account deleted',
@@ -230,19 +292,23 @@ export function Account({
         <>
           <Text style={s.body}>
             This permanently removes your MLPC login and profile, including any
-            name, phone number and country previously saved. Enter your password
-            to continue.
+            saved personal details and notification preferences.{' '}
+            {googleOnly
+              ? 'Confirm your Google account to continue.'
+              : 'Enter your password to continue.'}
           </Text>
-          <Field
-            label="Current password"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
+          {!googleOnly && (
+            <Field
+              label="Current password"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
+          )}
           <Action
             danger
             label="Delete permanently"
-            disabled={!password || busy}
+            disabled={(!googleOnly && !password) || busy}
             onPress={confirmDeletion}
           />
           <Action
@@ -263,7 +329,17 @@ export function Account({
           <Action
             label="Sign out"
             disabled={busy}
-            onPress={() => run(() => signOut(auth))}
+            onPress={() =>
+              run(async () => {
+                await stopPreferences(user).catch(() =>
+                  Alert.alert(
+                    'Check your phone settings',
+                    'We couldn’t confirm that alerts were removed. Turn notifications off for MLPC in Android Settings.',
+                  ),
+                );
+                await signOut(auth);
+              })
+            }
           />
           <Action
             quiet

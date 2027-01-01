@@ -25,9 +25,13 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.ACCESS_ADSERVICES_AD_ID",
+        "android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
       ],
-      "allowBackup": false
+      "allowBackup": false,
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
@@ -43,12 +47,15 @@
           "backgroundColor": "#143D60",
           "imageWidth": 190
         }
-      ]
+      ],
+      "expo-notifications",
+      "./tools/disable-auto-messaging.js"
     ],
     "extra": {
       "eas": {
         "projectId": "dab01c59-da96-4de0-a48f-2f066faee246"
-      }
+      },
+      "googleWebClientId": "1066822821873-12s53t72brd93knekq5v987666pdohrb.apps.googleusercontent.com"
     },
     "owner": "techies_crobstacle"
   }

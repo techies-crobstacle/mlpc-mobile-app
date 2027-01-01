@@ -7,7 +7,7 @@ import Index from './app/index';
 function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Index />
     </SafeAreaProvider>
   );
