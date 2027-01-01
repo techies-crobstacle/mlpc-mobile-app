@@ -4,12 +4,12 @@ import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
   reauthenticateWithCredential,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type User,
 } from 'firebase/auth';
+import { Verification, sendVerification } from './Verification';
 import { auth } from '../firebaseconfig';
 import { removeAccount, website } from '../utils/api';
 import { Action, Field, s } from './ui';
@@ -75,14 +75,14 @@ export function Access() {
       else if (mode === 'reset') {
         await sendPasswordResetEmail(auth, address);
         change('login');
-        setNotice('Check your inbox for a password reset link.');
+        setNotice('Check your inbox or spam folder for a password reset link.');
       } else {
         const { user } = await createUserWithEmailAndPassword(
           auth,
           address,
           password,
         );
-        await sendEmailVerification(user).catch(() =>
+        await sendVerification(user).catch(() =>
           Alert.alert(
             'Verification email not sent',
             'Tap Resend email to try again.',
@@ -169,9 +169,11 @@ export function Access() {
 export function Account({
   user,
   onVerified,
+  verified,
 }: {
   user: User;
   onVerified: () => void;
+  verified: boolean;
 }) {
   const [busy, setBusy] = useState(false),
     [deleting, setDeleting] = useState(false),
@@ -219,7 +221,7 @@ export function Account({
       <Text style={s.title}>
         {deleting
           ? 'Delete account'
-          : user.emailVerified
+          : verified
             ? 'Your account'
             : 'Verify your email'}
       </Text>
@@ -256,45 +258,7 @@ export function Account({
         </>
       ) : (
         <>
-          {!user.emailVerified && (
-            <>
-              <Text style={s.body}>
-                Open the verification link in your email, then return here to
-                continue.
-              </Text>
-              <Action
-                label="I verified my email"
-                disabled={busy}
-                onPress={() =>
-                  run(async () => {
-                    await user.reload();
-                    if (user.emailVerified) {
-                      const { claims } = await user.getIdTokenResult(true);
-                      if (claims.email_verified === true) onVerified();
-                      else
-                        setNotice(
-                          'Your email was verified. Please sign out and sign back in to finish.',
-                        );
-                    } else
-                      setNotice(
-                        'We haven’t received confirmation yet. Check your inbox or spam folder.',
-                      );
-                  })
-                }
-              />
-              <Action
-                quiet
-                label="Resend email"
-                disabled={busy}
-                onPress={() =>
-                  run(async () => {
-                    await sendEmailVerification(user);
-                    setNotice('Verification link sent.');
-                  })
-                }
-              />
-            </>
-          )}
+          {!verified && <Verification user={user} onVerified={onVerified} />}
           <Privacy />
           <Action
             label="Sign out"

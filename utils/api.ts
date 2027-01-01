@@ -8,6 +8,7 @@ export type Person = {
   id: string;
   name: string;
   description: string;
+  imdbUrl?: string;
   imageUrl?: string | null;
 };
 export const sections = [

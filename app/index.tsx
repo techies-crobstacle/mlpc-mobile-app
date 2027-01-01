@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
+  Alert,
+  Linking,
+  Share,
   BackHandler,
   Image,
   ImageBackground,
@@ -17,28 +20,74 @@ import { auth } from '../firebaseconfig';
 import { Account, Access } from '../components/Account';
 import { Action, navy, s } from '../components/ui';
 import { entries, sections, type Person } from '../utils/api';
-import { localDay, prompts } from '../utils/calendar';
+import { localDay, prompts, profileLink, shareText } from '../utils/calendar';
 
 type Selection = { person: Person; section: number };
-type Screen = 'calendar' | 'account' | 'profile' | 'prayer';
+type Screen = 'calendar' | 'account' | 'profile';
 const logo = require('../assets/images/logo2.png');
 
-function Portrait({ person }: { person: Person }) {
+function Portrait({
+  person,
+  large = false,
+}: {
+  person: Person;
+  large?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   if (!person.imageUrl || failed) return null;
+  const size = large ? 112 : 80;
   return (
     <Image
       source={{ uri: person.imageUrl }}
       accessibilityLabel={person.name}
       style={{
-        height: 190,
-        width: '100%',
-        borderRadius: 12,
+        height: size,
+        width: size,
+        borderRadius: 14,
         backgroundColor: '#eef3f4',
+        alignSelf: 'flex-start',
       }}
       resizeMode="contain"
       onError={() => setFailed(true)}
     />
+  );
+}
+function Profile({ selection }: { selection: Selection }) {
+  const { person, section } = selection;
+  const link = profileLink(person.imdbUrl);
+  return (
+    <View style={s.panel}>
+      <Text style={s.label}>{sections[section].label.toUpperCase()}</Text>
+      <Portrait person={person} large />
+      <Text style={s.title}>{person.name}</Text>
+      <Text style={s.body}>{person.description}</Text>
+      {link && (
+        <Action
+          label="View profile on IMDb ↗"
+          quiet
+          onPress={() =>
+            Linking.openURL(link).catch(() =>
+              Alert.alert('Unable to open IMDb', 'Please try again later.'),
+            )
+          }
+        />
+      )}
+      <Text style={[s.lead, { marginTop: 5 }]}>Prayer points</Text>
+      {prompts(person.name, section === 0).map((point: string, i: number) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
+          <Text style={[s.label, { paddingTop: 3 }]}>{'0' + (i + 1)}</Text>
+          <Text style={[s.body, { flex: 1 }]}>{point}</Text>
+        </View>
+      ))}
+      <Action
+        label="Share prayer"
+        onPress={() =>
+          Share.share({ message: shareText(person, section === 0) }).catch(() =>
+            Alert.alert('Sharing unavailable', 'Please try again.'),
+          )
+        }
+      />
+    </View>
   );
 }
 
@@ -132,13 +181,36 @@ function Calendar({
           ) : (
             group.map((person) => (
               <View style={{ gap: 12 }} key={person.id}>
-                <Portrait key={person.imageUrl} person={person} />
-                <Text style={s.title}>{person.name}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    'View ' + person.name + ' and prayer points'
+                  }
+                  onPress={() => onSelect({ section: i, person })}
+                >
+                  <View
+                    style={{
+                      gap: 12,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Portrait key={person.imageUrl} person={person} />
+                    <Text
+                      style={[
+                        s.lead,
+                        { flex: 1, fontSize: 22, lineHeight: 28 },
+                      ]}
+                    >
+                      {person.name}
+                    </Text>
+                  </View>
+                </Pressable>
                 <Text numberOfLines={3} style={s.body}>
                   {person.description}
                 </Text>
                 <Action
-                  label="Read more"
+                  label="Profile and prayer points"
                   onPress={() => onSelect({ section: i, person })}
                 />
               </View>
@@ -158,6 +230,7 @@ export default function Index() {
   useEffect(
     () =>
       onIdTokenChanged(auth, (next: User | null) => {
+        if (!next?.emailVerified) setVerified(false);
         setUser(next);
         if (next) {
           next
@@ -179,7 +252,7 @@ export default function Index() {
   );
   const back = useCallback(() => {
     if (screen === 'calendar') return false;
-    setScreen(screen === 'prayer' ? 'profile' : 'calendar');
+    setScreen('calendar');
     return true;
   }, [screen]);
   useEffect(() => {
@@ -264,44 +337,19 @@ export default function Index() {
             {!user ? (
               <Access />
             ) : !verified || screen === 'account' ? (
-              <Account user={user} onVerified={() => setVerified(true)} />
+              <Account
+                key={user.uid}
+                user={user}
+                verified={verified}
+                onVerified={() => {
+                  if (auth.currentUser === user) {
+                    setVerified(true);
+                    setScreen('calendar');
+                  }
+                }}
+              />
             ) : (
-              selection && (
-                <View style={s.panel}>
-                  <Text style={s.label}>
-                    {screen === 'profile'
-                      ? sections[selection.section].label.toUpperCase()
-                      : 'PRAYER POINTS'}
-                  </Text>
-                  <Text style={s.title}>{selection.person.name}</Text>
-                  {screen === 'profile' ? (
-                    <>
-                      <Portrait person={selection.person} />
-                      <Text style={s.body}>{selection.person.description}</Text>
-                      <Action
-                        label="Prayer points"
-                        onPress={() => setScreen('prayer')}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      {prompts(
-                        selection.person.name,
-                        selection.section === 0,
-                      ).map((point: string, i: number) => (
-                        <View key={point} style={{ gap: 6 }}>
-                          <Text style={s.label}>0{i + 1}</Text>
-                          <Text style={s.body}>{point}</Text>
-                        </View>
-                      ))}
-                      <Action
-                        label="Back to today"
-                        onPress={() => setScreen('calendar')}
-                      />
-                    </>
-                  )}
-                </View>
-              )
+              selection && <Profile selection={selection} />
             )}
           </ScrollView>
         )}
