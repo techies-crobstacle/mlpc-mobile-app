@@ -584,7 +584,8 @@ export default function Index() {
                 />
               ) : screen === 'alerts' ? (
                 <Reminders user={user} />
-              ) : screen === 'giving' ? (
+              ) : screen === 'giving' &&
+                process.env.EXPO_PUBLIC_MLPC_GIVING_PREVIEW === 'true' ? (
                 <Giving user={user} />
               ) : screen === 'account' ? (
                 <>
