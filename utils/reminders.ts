@@ -1,3 +1,4 @@
+import { scheduleDays } from './notebook';
 import * as N from 'expo-notifications';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -6,8 +7,26 @@ import { request } from './api';
 
 const key = (user: User) => 'mlpc/alerts/' + user.uid;
 const dailyId = 'mlpc-daily';
+export const words = {
+  calm: ['Your daily prayer', 'Take a moment with today’s prayer calendar.'],
+  gratitude: [
+    'A moment of gratitude',
+    'Think of one gift you noticed today. Open MLPC and pray for someone.',
+  ],
+  discreet: ['Your daily pause', 'Take a minute for yourself.'],
+} as const;
+export const patterns = {
+  daily: 'Every day',
+  weekdays: 'Weekdays',
+  weekends: 'Weekends',
+} as const;
+export type Pattern = keyof typeof patterns;
+export type Tone = keyof typeof words;
+
 export type Preferences = {
   daily: boolean;
+  repeat?: Pattern;
+  tone?: Tone;
   hour: number;
   minute: number;
   token?: string;
@@ -52,31 +71,50 @@ const save = async (user: User, value: Preferences) => {
   await AsyncStorage.setItem(key(user), JSON.stringify(value));
   return value;
 };
+async function cancelPrayer() {
+  const scheduled = await N.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter(
+        (n) =>
+          n.identifier === dailyId || n.identifier.startsWith(dailyId + '-'),
+      )
+      .map((n) => N.cancelScheduledNotificationAsync(n.identifier)),
+  );
+}
+async function schedule(p: Preferences) {
+  const [title, body] = words[p.tone || 'calm'];
+  for (const weekday of scheduleDays(p.repeat || 'daily')) {
+    const time = { hour: p.hour, minute: p.minute, channelId: dailyId };
+    await N.scheduleNotificationAsync({
+      identifier: weekday ? dailyId + '-' + weekday : dailyId,
+      content: { title, body, data: { screen: 'calendar' } },
+      trigger: weekday
+        ? { ...time, type: N.SchedulableTriggerInputTypes.WEEKLY, weekday }
+        : { ...time, type: N.SchedulableTriggerInputTypes.DAILY },
+    });
+  }
+}
 export async function daily(
   user: User,
   enabled: boolean,
   hour: number,
   minute: number,
+  repeat: Pattern,
+  tone: Tone,
 ) {
   const prev = await preferences(user);
-  if (enabled) {
-    await permission();
-    await N.scheduleNotificationAsync({
-      identifier: dailyId,
-      content: {
-        title: 'Your daily prayer',
-        body: 'Take a moment with today’s prayer calendar.',
-        data: { screen: 'calendar' },
-      },
-      trigger: {
-        type: N.SchedulableTriggerInputTypes.DAILY,
-        hour,
-        minute,
-        channelId: 'mlpc-daily',
-      },
-    });
-  } else await N.cancelScheduledNotificationAsync(dailyId);
-  return save(user, { ...prev, daily: enabled, hour, minute });
+  const next = { ...prev, daily: enabled, hour, minute, repeat, tone };
+  if (enabled) await permission();
+  await cancelPrayer();
+  try {
+    if (enabled) await schedule(next);
+    return await save(user, next);
+  } catch (error) {
+    await cancelPrayer();
+    if (prev.daily) await schedule(prev);
+    throw error;
+  }
 }
 export async function updates(user: User, enabled: boolean, newToken?: string) {
   const prev = await preferences(user);
@@ -126,7 +164,7 @@ export function observeUpdates(user: User, openCalendar: () => void) {
 export async function stopPreferences(user: User, deleted = false) {
   if (Platform.OS !== 'android') return;
   const prev = await preferences(user);
-  if (prev.daily) await N.cancelScheduledNotificationAsync(dailyId);
+  await cancelPrayer();
   if (prev.token) {
     if (!deleted)
       await updates(user, false).catch(() =>

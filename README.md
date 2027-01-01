@@ -12,6 +12,16 @@ Daily prayer is scheduled on the device. A separate opt-in registers the FCM dev
 
 Leave `EXPO_PUBLIC_MLPC_GIVING_PREVIEW` unset for store builds. Setting it to `true` shows a review tab. Only the local demo server running with both Firebase emulators can simulate gifts. This code has no production payment processor.
 
+## Daily use and local data
+
+A first-use guide explains Today, Journal and Reminders. Open Profile to replay it or change the reading size. Android text scaling remains available. Giving appears under Profile only when the preview flag is set.
+
+The authenticated calendar saves this local date’s entries in account-scoped storage. It downloads photos to the app cache for offline use. The operating system can reclaim photos. The app checks for fresh entries on opening Today, skips previous dates, honours successful empty responses and discards the copy on access denial or sign-out. There is no guest route.
+
+Journal notes and favourite profiles use Android SecureStore with an account-scoped index. Signing out retains the journal for the same account. In-app deletion removes local data on that device. Entries are not synced to a server or included in shared prayers. The web test adapter keeps notes only in memory. Never log notes, device tokens or signed photo URLs.
+
+Daily, weekday and weekend triggers use local device time. Android can batch inexact alarms. Verify a background reminder and a push targeted at an opted-in test phone, then remove the registration and restore permissions. Check alarm cancellation and opt-out separately. Never test by broadcasting to the subscriber list.
+
 ## Release checks
 
 Check the previous Play app ID, upload certificate and version code against the original Expo project before a production build. The production EAS profile creates an Android App Bundle and uses remote version increments. Never generate a replacement signing identity for an existing listing without reconciling it first.

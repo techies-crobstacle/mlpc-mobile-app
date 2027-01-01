@@ -1,15 +1,9 @@
+import { clearBook, clearDay } from '../utils/local';
+import { Text } from './ui';
 import { useState } from 'react';
 import { google } from '../utils/google';
 import { stopPreferences } from '../utils/reminders';
-import {
-  Alert,
-  Image,
-  Pressable,
-  Linking,
-  Text,
-  View,
-  Platform,
-} from 'react-native';
+import { Alert, Image, Pressable, Linking, View, Platform } from 'react-native';
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
@@ -260,6 +254,12 @@ export function Account({
         EmailAuthProvider.credential(user.email!, password),
       );
     await removeAccount(user);
+    await Promise.all([clearBook(user.uid), clearDay(user.uid)]).catch(() =>
+      Alert.alert(
+        'Clear local data',
+        'Your login was deleted. Clear MLPC storage on this device to remove remaining offline files.',
+      ),
+    );
     await stopPreferences(user, true).catch(() => {});
     await signOut(auth);
     Alert.alert(
@@ -273,10 +273,14 @@ export function Account({
         run(erase);
       return;
     }
-    Alert.alert('Delete this account?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => run(erase) },
-    ]);
+    Alert.alert(
+      'Delete this account?',
+      'This also removes this phone’s journal and favourites. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => run(erase) },
+      ],
+    );
   }
   return (
     <View style={s.panel}>
@@ -331,6 +335,7 @@ export function Account({
             disabled={busy}
             onPress={() =>
               run(async () => {
+                await clearDay(user.uid).catch(() => {});
                 await stopPreferences(user).catch(() =>
                   Alert.alert(
                     'Check your phone settings',

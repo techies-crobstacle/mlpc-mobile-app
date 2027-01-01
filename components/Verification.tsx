@@ -1,5 +1,6 @@
+import { Text } from './ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Platform, Text, View } from 'react-native';
+import { AppState, Linking, Platform, View } from 'react-native';
 import { startActivityAsync } from 'expo-intent-launcher';
 import { sendEmailVerification, type User } from 'firebase/auth';
 import { auth } from '../firebaseconfig';

@@ -41,7 +41,9 @@ export async function request(
         : JSON.stringify(payload),
     });
     if (response.status === 401 || response.status === 403)
-      throw new Error('Please sign out and sign in again.');
+      throw Object.assign(new Error('Please sign out and sign in again.'), {
+        code: 'access-denied',
+      });
     if (!response.ok)
       throw new Error('The service is unavailable. Please try again.');
     if (remove) {

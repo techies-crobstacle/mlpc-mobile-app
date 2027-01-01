@@ -49,6 +49,7 @@
         }
       ],
       "expo-notifications",
+      "expo-secure-store",
       "./tools/disable-auto-messaging.js"
     ],
     "extra": {

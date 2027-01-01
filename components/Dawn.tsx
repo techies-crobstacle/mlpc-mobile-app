@@ -1,4 +1,5 @@
-import { View, Text, Pressable } from 'react-native';
+import { Text } from './ui';
+import { View, Pressable } from 'react-native';
 import Svg, { Path, Circle, Rect, G, Line } from 'react-native-svg';
 import { Feather } from '@expo/vector-icons';
 import { s } from './ui';

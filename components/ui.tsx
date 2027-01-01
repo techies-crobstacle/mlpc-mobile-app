@@ -2,12 +2,30 @@ import React from 'react';
 import {
   Pressable,
   StyleSheet,
-  Text,
+  Text as NativeText,
+  type TextProps,
   TextInput,
   View,
   type TextInputProps,
 } from 'react-native';
 
+export const Reading = React.createContext(1);
+export function Text({ style, ...props }: TextProps) {
+  const size = React.useContext(Reading);
+  const { fontSize = 15, lineHeight } = StyleSheet.flatten(style) || {};
+  return (
+    <NativeText
+      {...props}
+      style={[
+        style,
+        {
+          fontSize: Math.round(fontSize * size),
+          ...(lineHeight ? { lineHeight: Math.round(lineHeight * size) } : {}),
+        },
+      ]}
+    />
+  );
+}
 export const navy = '#103d3c',
   ink = '#173c39',
   teal = '#106555';
@@ -46,9 +64,9 @@ export const s = StyleSheet.create({
     gap: 10,
   },
   icon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#e3f0e8',
@@ -98,6 +116,7 @@ export function Action({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -111,13 +130,18 @@ export function Action({
     </Pressable>
   );
 }
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({
+  label,
+  style,
+  ...props
+}: TextInputProps & { label: string }) {
+  const size = React.useContext(Reading);
   return (
     <View style={{ gap: 6 }}>
       <Text style={[s.body, { fontFamily: 'Bold' }]}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        style={s.field}
+        style={[s.field, style, { fontSize: 16 * size }]}
         autoCorrect={false}
         autoCapitalize="none"
         {...props}

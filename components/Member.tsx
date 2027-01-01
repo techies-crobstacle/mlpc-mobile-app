@@ -1,6 +1,10 @@
+import { applicationId } from 'expo-application';
+import { startActivityAsync } from 'expo-intent-launcher';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { words, patterns, type Pattern, type Tone } from '../utils/reminders';
+import { Text } from './ui';
 import { useEffect, useState } from 'react';
 import {
-  Text,
   Pressable,
   View,
   Switch,
@@ -55,16 +59,61 @@ function Row({
     </View>
   );
 }
+function Options({
+  options,
+  value,
+  onSelect,
+  disabled,
+}: {
+  options: Record<string, string>;
+  value: string;
+  onSelect: (id: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 7, flexWrap: 'wrap' }}>
+      {Object.entries(options).map(([id, label]) => (
+        <Pressable
+          key={id}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityState={{ selected: value === id, disabled }}
+          onPress={() => onSelect(id)}
+          style={{
+            minHeight: 48,
+            justifyContent: 'center',
+            backgroundColor: value === id ? teal : '#e2eee6',
+            paddingHorizontal: 12,
+            borderRadius: 16,
+          }}
+        >
+          <Text
+            style={[
+              s.link,
+              { fontSize: 14, color: value === id ? 'white' : teal },
+            ]}
+          >
+            {label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
 export function Reminders({ user }: { user: User }) {
   const [p, set] = useState<Preferences>(),
     [busy, wait] = useState(false),
     [error, fail] = useState('');
   const [time, change] = useState(480);
+  const [repeat, setRepeat] = useState<Pattern>('daily'),
+    [tone, setTone] = useState<Tone>('calm');
   useEffect(() => {
     preferences(user)
       .then((v) => {
         set(v);
         change(v.hour * 60 + v.minute);
+        setRepeat(v.repeat || 'daily');
+        setTone(v.tone || 'calm');
       })
       .catch(() => fail('Could not load your preferences.'));
   }, [user]);
@@ -96,57 +145,113 @@ export function Reminders({ user }: { user: User }) {
     <>
       <View style={s.panel}>
         <Row
-          label="Daily prayer"
-          detail="A reminder at your local time, even when offline."
+          label="Prayer reminder"
+          detail="Use local time, even when offline."
           value={!!p?.daily}
           disabled={!p || busy}
-          onChange={(enabled) => run(() => daily(user, enabled, h, m))}
+          onChange={(enabled) =>
+            run(() => daily(user, enabled, h, m, repeat, tone))
+          }
         />
-        <View
+        <Pressable
+          disabled={busy || !p}
+          accessibilityRole="button"
+          accessibilityLabel={'Choose time, ' + clockLabel(h, m)}
           style={[
             s.row,
-            { backgroundColor: '#F2F6EF', padding: 10, borderRadius: 18 },
+            { backgroundColor: '#eff5ed', borderRadius: 16, padding: 16 },
           ]}
+          onPress={() => {
+            const date = new Date();
+            date.setHours(h, m, 0, 0);
+            DateTimePickerAndroid.open({
+              mode: 'time',
+              value: date,
+              onChange: (event, v) => {
+                if (v && event.type === 'set')
+                  change(v.getHours() * 60 + v.getMinutes());
+              },
+            });
+          }}
         >
-          {[-1, 1].map((n, i) => (
-            <View key={n} style={[s.row, !i && { flex: 1 }]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  i ? '15 minutes later' : '15 minutes earlier'
-                }
-                disabled={busy}
-                onPress={() => change((t) => (1440 + t + n * 15) % 1440)}
-                style={s.icon}
-              >
-                <Feather name={i ? 'plus' : 'minus'} size={21} color={teal} />
-              </Pressable>
-              {!i && (
-                <Text
-                  accessibilityLiveRegion="polite"
-                  style={[
-                    s.title,
-                    { textAlign: 'center', flex: 1, fontSize: 23 },
-                  ]}
-                >
-                  {clockLabel(h, m)}
-                </Text>
-              )}
-            </View>
-          ))}
+          <Feather name="clock" size={22} color={teal} />
+          <Text
+            style={[s.title, { fontSize: 24, flex: 1, textAlign: 'center' }]}
+          >
+            {clockLabel(h, m)}
+          </Text>
+          <Feather name="edit-2" size={19} color={teal} />
+        </Pressable>
+        <Text style={s.label}>REPEAT</Text>
+        <Options
+          options={patterns}
+          value={repeat}
+          onSelect={(id) => setRepeat(id as Pattern)}
+          disabled={!p || busy}
+        />
+        <Text style={s.label}>MESSAGE STYLE</Text>
+        <Options
+          options={{
+            calm: 'Prayer',
+            gratitude: 'Gratitude',
+            discreet: 'Discreet',
+          }}
+          value={tone}
+          onSelect={(id) => setTone(id as Tone)}
+          disabled={!p || busy}
+        />
+        <View
+          style={{
+            gap: 5,
+            backgroundColor: '#f5f5f1',
+            padding: 14,
+            borderRadius: 14,
+          }}
+        >
+          <Text style={s.label}>LOCK SCREEN PREVIEW</Text>
+          <Text style={s.lead}>{words[tone][0]}</Text>
+          <Text style={s.body}>{words[tone][1]}</Text>
         </View>
-        {p?.daily && time !== p.hour * 60 + p.minute && (
+        {p?.daily ? (
+          time !== p.hour * 60 + p.minute ||
+          tone !== (p.tone || 'calm') ||
+          repeat !== (p.repeat || 'daily') ? (
+            <Action
+              label="Save changes"
+              disabled={busy}
+              onPress={() => run(() => daily(user, true, h, m, repeat, tone))}
+            />
+          ) : (
+            <Text accessibilityLiveRegion="polite" style={s.body}>
+              {patterns[repeat]} at {clockLabel(h, m)}. Android may delay alerts
+              to save battery.
+            </Text>
+          )
+        ) : (
           <Action
-            disabled={busy}
-            label="Save new time"
-            onPress={() => run(() => daily(user, true, h, m))}
+            disabled={busy || !p}
+            label="Turn on prayer reminder"
+            onPress={() => run(() => daily(user, true, h, m, repeat, tone))}
           />
         )}
-        {p?.daily && (
-          <Text style={s.body}>
-            Scheduled for {clockLabel(p.hour, p.minute)} every day.
-          </Text>
-        )}
+        {!!p &&
+          !p.daily &&
+          (time !== 480 || tone !== 'calm' || repeat !== 'daily') && (
+            <Action
+              quiet
+              disabled={busy}
+              label="Restore defaults"
+              onPress={() =>
+                run(async () => {
+                  const next = await daily(user, false, 8, 0, 'daily', 'calm');
+                  change(480);
+                  setTone('calm');
+                  setRepeat('daily');
+                  return next;
+                })
+              }
+            />
+          )}
       </View>
       <View style={s.panel}>
         <Row
@@ -166,7 +271,18 @@ export function Reminders({ user }: { user: User }) {
       <Action
         quiet
         label="Android notification settings"
-        onPress={() => Linking.openSettings()}
+        onPress={() =>
+          void startActivityAsync(
+            'android.settings.APP_NOTIFICATION_SETTINGS',
+            { extra: { 'android.provider.extra.APP_PACKAGE': applicationId } },
+          )
+            .catch(() => Linking.openSettings())
+            .catch(() =>
+              fail(
+                'Open Android Settings, choose Apps and select MLPC to manage notifications.',
+              ),
+            )
+        }
       />
       <Text style={s.body}>
         Both options are off by default. Signing out clears the settings on this
