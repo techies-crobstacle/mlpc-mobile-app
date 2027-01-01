@@ -9,6 +9,7 @@ export type Person = {
   name: string;
   description: string;
   imdbUrl?: string;
+  birthdayOn?: string; // Calendar day of the badge, never the birth date.
   imageUrl?: string | null;
 };
 export const sections = [

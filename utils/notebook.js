@@ -14,7 +14,13 @@ export function visibleEntries(entries, filter, query) {
 }
 export function safeSnapshot(person) {
   const { id, name, description, imdbUrl } = person;
-  return { id, name, description, imdbUrl };
+  return {
+    id,
+    name,
+    description,
+    imdbUrl,
+    ...(person.birthdayOn ? { birthdayOn: person.birthdayOn } : {}),
+  };
 }
 export function sameDay(snapshot, day) {
   return snapshot?.day === day &&

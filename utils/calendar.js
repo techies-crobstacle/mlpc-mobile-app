@@ -5,20 +5,31 @@ export function localDay(date) {
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
 }
+const media = {
+  points: [
+    'Seek a personal relationship with God and experience His peace, healing and hope.',
+    'Be guided by godly wisdom and values in their leadership and decision making.',
+    'Uphold truth, accuracy, fairness and decency in the stories they tell and the content they produce.',
+    'Exercise their leadership responsibly, mindful of the power of media to shape society.',
+  ],
+  closing:
+    'Pray also for Christian Media Leaders, that they will lead godly, exemplary lives, bear witness to Christ and boldly uphold their faith and moral convictions.',
+};
+const cultural = {
+  points: [
+    'Seek a personal relationship with God and find lasting peace, healing, hope and purpose in Him.',
+    'Reflect godly values through their creativity, lifestyle and public expressions.',
+    'Demonstrate truthfulness, integrity and decency in the messages they communicate.',
+    'Use their influence responsibly, mindful of their impact on hearts, minds and culture.',
+  ],
+  closing:
+    'Pray also for Christian Cultural Influencers, that they will lead godly, exemplary lives, bear witness to Christ and boldly express their faith and moral convictions.',
+};
 export function prompts(name, isMedia) {
-  return isMedia
-    ? [
-        'Pray for ' + name + ' to work with integrity, courage and compassion.',
-        'Ask God to bring overlooked voices to their attention and to help them listen with patience.',
-        'Pray for rest and wise counsel in demanding seasons of work.',
-      ]
-    : [
-        'Ask God to help ' +
-          name +
-          ' use their influence with humility and kindness.',
-        'Pray that their work gives hope to people who feel unseen or alone.',
-        'Pray for trusted friends who can speak honestly with them, even when it is difficult.',
-      ];
+  return {
+    opening: 'Pray that ' + name + ' will:',
+    ...(isMedia ? media : cultural),
+  };
 }
 
 export function profileLink(url) {
@@ -28,10 +39,11 @@ export function profileLink(url) {
     : undefined;
 }
 export function shareText(person, isMedia) {
+  const { opening, points, closing } = prompts(person.name, isMedia);
   return [
-    'Please join me in praying for ' + person.name + '.',
-    person.description,
-    prompts(person.name, isMedia)[0],
+    opening,
+    points.map((point, i) => '0' + (i + 1) + '. ' + point).join('\n'),
+    closing,
     profileLink(person.imdbUrl),
     'Media Leader Prayer Calendar',
   ]

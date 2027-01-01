@@ -30,6 +30,7 @@ import { localDay, prompts, profileLink, shareText } from '../utils/calendar';
 
 import { Feather } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
+import { BirthdayBadge, CategoryLabel } from '../components/CalendarMarks';
 import { Dawn } from '../components/Dawn';
 import { Reminders, ProfileSettings, Giving } from '../components/Member';
 import { observeUpdates } from '../utils/reminders';
@@ -87,15 +88,27 @@ function Portrait({
 }
 function Profile({ selection }: { selection: Selection }) {
   const { person, section } = selection;
+  const prayer = prompts(person.name, section === 0);
+  const [today, setToday] = useState(() => localDay(new Date()));
+  useEffect(() => {
+    const update = () => setToday(localDay(new Date()));
+    const timer = setInterval(update, 60000);
+    const listener = AppState.addEventListener('change', update);
+    return () => {
+      clearInterval(timer);
+      listener.remove();
+    };
+  }, []);
   const link = profileLink(person.imdbUrl);
   return (
     <View style={s.panel}>
-      <Text style={s.label}>{sections[section].label.toUpperCase()}</Text>
+      <CategoryLabel section={section} />
       <Portrait person={person} large />
       <Text accessibilityRole="header" style={s.title}>
         {person.name}
       </Text>
       <Text style={s.body}>{person.description}</Text>
+      {person.birthdayOn === today && <BirthdayBadge />}
       <PrayerTools person={person} day={selection.day} section={section} />
       {link && (
         <Action
@@ -109,12 +122,22 @@ function Profile({ selection }: { selection: Selection }) {
         />
       )}
       <Text style={[s.lead, { marginTop: 5 }]}>Prayer points</Text>
-      {prompts(person.name, section === 0).map((point: string, i: number) => (
+      <Text style={[s.body, { fontFamily: 'Bold', color: ink }]}>
+        {prayer.opening}
+      </Text>
+      {prayer.points.map((point: string, i: number) => (
         <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-          <Text style={[s.label, { paddingTop: 3 }]}>{'0' + (i + 1)}</Text>
+          <Text style={[s.label, { paddingTop: 3 }]}>
+            {'0' + (i + 1) + '.'}
+          </Text>
           <Text style={[s.body, { flex: 1 }]}>{point}</Text>
         </View>
       ))}
+      <View
+        style={{ padding: 15, borderRadius: 15, backgroundColor: '#edf6ef' }}
+      >
+        <Text style={[s.body, { color: ink }]}>{prayer.closing}</Text>
+      </View>
       <Action
         label="Share prayer"
         onPress={() =>
@@ -290,7 +313,7 @@ function Calendar({
           <View key={sections[i].path} style={{ gap: 12 }}>
             {!group || group.length === 0 ? (
               <View style={s.panel}>
-                <Text style={s.label}>{sections[i].label.toUpperCase()}</Text>
+                <CategoryLabel section={i} />
                 <Text style={s.body}>
                   {!group
                     ? 'This section couldn’t load. Please check your connection.'
@@ -304,7 +327,12 @@ function Calendar({
                   key={person.id}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    'Pray for ' + person.name + '. ' + person.description
+                    sections[i].label +
+                    '. Pray for ' +
+                    person.name +
+                    '. ' +
+                    person.description +
+                    (person.birthdayOn === day ? '. Birthday today' : '')
                   }
                   onPress={() => onSelect({ section: i, person, day })}
                   style={({ pressed }) => [
@@ -316,18 +344,7 @@ function Calendar({
                     },
                   ]}
                 >
-                  <View
-                    style={[s.row, { justifyContent: 'flex-start', gap: 7 }]}
-                  >
-                    <Feather
-                      name={i ? 'music' : 'film'}
-                      size={14}
-                      color={i ? '#94521b' : teal}
-                    />
-                    <Text style={[s.label, { color: i ? '#94521b' : teal }]}>
-                      {i ? 'CULTURAL INFLUENCER' : 'MEDIA LEADER'}
-                    </Text>
-                  </View>
+                  <CategoryLabel section={i} />
                   <View
                     style={[
                       s.row,
@@ -346,6 +363,7 @@ function Calendar({
                       <Text numberOfLines={stack ? 4 : 2} style={s.body}>
                         {person.description}
                       </Text>
+                      {person.birthdayOn === day && <BirthdayBadge />}
                     </View>
                     <Feather name="chevron-right" color={teal} size={21} />
                   </View>

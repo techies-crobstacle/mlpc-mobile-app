@@ -2,7 +2,7 @@
   "expo": {
     "name": "MLPC",
     "slug": "mlpc",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/logo2.png",
     "scheme": "mlpc",
