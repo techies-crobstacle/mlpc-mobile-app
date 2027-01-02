@@ -32,9 +32,10 @@ export function CategoryLabel({ section }: { section: number }) {
   );
 }
 
-export function BirthdayBadge() {
+export function BirthdayBadge({ label }: { label: string | null }) {
+  if (!label) return null;
   return (
-    <View accessible accessibilityLabel="Birthday today" style={styles.pill}>
+    <View accessible accessibilityLabel={label} style={styles.pill}>
       <Svg width={17} height={17} viewBox="0 0 24 24" accessible={false}>
         <G
           stroke="#087342"
@@ -46,7 +47,7 @@ export function BirthdayBadge() {
           <Path d="M2 21h20M4 21v-9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9M4 15q2-2.5 4 0t4 0 4 0 4 0M7 10V7m5 3V7m5 3V7M7 3v.4M12 3v.4M17 3v.4" />
         </G>
       </Svg>
-      <Text style={styles.badgeText}>Birthday today</Text>
+      <Text style={styles.badgeText}>{label}</Text>
     </View>
   );
 }

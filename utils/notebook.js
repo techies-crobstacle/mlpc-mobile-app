@@ -19,6 +19,9 @@ export function safeSnapshot(person) {
     name,
     description,
     imdbUrl,
+    ...(person.birthdayMonthDay
+      ? { birthdayMonthDay: person.birthdayMonthDay }
+      : {}),
     ...(person.birthdayOn ? { birthdayOn: person.birthdayOn } : {}),
   };
 }

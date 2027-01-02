@@ -26,7 +26,14 @@ import { auth } from '../firebaseconfig';
 import { Account, Access } from '../components/Account';
 import { Action, navy, s } from '../components/ui';
 import { entries, sections, type Person } from '../utils/api';
-import { localDay, prompts, profileLink, shareText } from '../utils/calendar';
+import {
+  calendarTitle,
+  birthdayLabel,
+  localDay,
+  prompts,
+  profileLink,
+  shareText,
+} from '../utils/calendar';
 
 import { Feather } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
@@ -86,6 +93,12 @@ function Portrait({
     />
   );
 }
+function birthday(person: Person, today: string) {
+  return birthdayLabel(
+    person.birthdayMonthDay ?? person.birthdayOn?.slice(5),
+    today,
+  );
+}
 function Profile({ selection }: { selection: Selection }) {
   const { person, section } = selection;
   const prayer = prompts(person.name, section === 0);
@@ -108,7 +121,7 @@ function Profile({ selection }: { selection: Selection }) {
         {person.name}
       </Text>
       <Text style={s.body}>{person.description}</Text>
-      {person.birthdayOn === today && <BirthdayBadge />}
+      <BirthdayBadge label={birthday(person, today)} />
       <PrayerTools person={person} day={selection.day} section={section} />
       {link && (
         <Action
@@ -267,7 +280,7 @@ function Calendar({
       }
     >
       <Dawn
-        title="Today’s prayers"
+        title={calendarTitle}
         caption={date
           .toLocaleDateString('en-US', {
             weekday: 'long',
@@ -287,7 +300,7 @@ function Calendar({
       )}
       <View style={[s.row, { flexWrap: 'wrap' }]}>
         <Text accessibilityRole="header" style={s.lead}>
-          People to pray for
+          Today pray for
         </Text>
         <Text style={s.body}>
           {loading || displayDay !== day || results.includes(null)
@@ -332,7 +345,7 @@ function Calendar({
                     person.name +
                     '. ' +
                     person.description +
-                    (person.birthdayOn === day ? '. Birthday today' : '')
+                    (birthday(person, day) ? '. ' + birthday(person, day) : '')
                   }
                   onPress={() => onSelect({ section: i, person, day })}
                   style={({ pressed }) => [
@@ -363,7 +376,7 @@ function Calendar({
                       <Text numberOfLines={stack ? 4 : 2} style={s.body}>
                         {person.description}
                       </Text>
-                      {person.birthdayOn === day && <BirthdayBadge />}
+                      <BirthdayBadge label={birthday(person, day)} />
                     </View>
                     <Feather name="chevron-right" color={teal} size={21} />
                   </View>
@@ -557,9 +570,7 @@ export default function Index() {
               contentContainerStyle={s.page}
               keyboardShouldPersistTaps="handled"
             >
-              {!signedIn && (
-                <Dawn title="Media Leader Prayer Calendar" caption="MLPC" />
-              )}
+              {!signedIn && <Dawn title={calendarTitle} caption="MLPC" />}
               {signedIn && screen !== 'profile' && (
                 <Text accessibilityRole="header" style={s.title}>
                   {screen === 'journal'

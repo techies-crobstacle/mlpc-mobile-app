@@ -1,3 +1,20 @@
+export const calendarTitle = 'India Media Leader Prayer Calendar';
+const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+export function birthdayLabel(monthDay, today) {
+  if (typeof monthDay !== 'string' || !/^\d{2}-\d{2}$/.test(monthDay))
+    return null;
+  const month = Number(monthDay.slice(0, 2)),
+    day = Number(monthDay.slice(3));
+  if (
+    !months[month - 1] ||
+    day < 1 ||
+    day > new Date(Date.UTC(2000, month, 0)).getUTCDate()
+  )
+    return null;
+  return monthDay === today.slice(5)
+    ? 'Birthday today'
+    : 'Birthday ' + months[month - 1] + ' ' + monthDay.slice(3);
+}
 export function localDay(date) {
   return [
     date.getFullYear(),
@@ -45,7 +62,7 @@ export function shareText(person, isMedia) {
     points.map((point, i) => '0' + (i + 1) + '. ' + point).join('\n'),
     closing,
     profileLink(person.imdbUrl),
-    'Media Leader Prayer Calendar',
+    calendarTitle,
   ]
     .filter(Boolean)
     .join('\n\n');

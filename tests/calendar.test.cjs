@@ -47,3 +47,25 @@ test('offline entries preserve only the scheduled birthday marker', () => {
   assert.equal(cached.birthdayOn, '2027-01-01');
   assert.equal(cached.birthDate, undefined);
 });
+test('month and day stay meaningful before, on and after a birthday', () => {
+  const { birthdayLabel, calendarTitle } = require('../utils/calendar.js');
+  assert.equal(calendarTitle, 'India Media Leader Prayer Calendar');
+  for (const [value, day, expected] of [
+    ['01-06', '2027-01-06', 'Birthday today'],
+    ['01-06', '2027-01-05', 'Birthday Jan 06'],
+    ['01-06', '2027-01-07', 'Birthday Jan 06'],
+    ['09-29', '2027-02-01', 'Birthday Sep 29'],
+    ['02-29', '2024-02-29', 'Birthday today'],
+    ['02-29', '2027-03-01', 'Birthday Feb 29'],
+    ['02-30', '2027-01-01', null],
+    ['', '2027-01-01', null],
+    [undefined, '2027-01-01', null],
+    ['2000-05-02', '2027-01-01', null],
+  ])
+    assert.equal(birthdayLabel(value, day), expected);
+  const { safeSnapshot } = require('../utils/notebook.js');
+  assert.equal(
+    safeSnapshot({ birthdayMonthDay: '01-06' }).birthdayMonthDay,
+    '01-06',
+  );
+});
